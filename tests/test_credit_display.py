@@ -2,6 +2,7 @@
 import asyncio
 import json
 import os
+import re
 import socket
 import stat
 import tempfile
@@ -33,8 +34,8 @@ class ScrubTests(unittest.TestCase):
         self.assertEqual(FOOTER_LATE, "\n\nAiPASS · อ่านเครดิตไม่ทัน · /aipass-usage")
 
     def prompt_of(self, messages):
-        prompt, _ = prepare({"messages": messages})
-        return prompt, json.loads(prompt.split("\n", 1)[1])["messages"]
+        prompt, decode = prepare({"messages": messages})
+        return prompt, decode.messages
 
     def test_footer_never_goes_upstream_but_other_text_is_untouched(self):
         usage = usage_text({"credits": CREDITS}, "mock")
@@ -46,14 +47,13 @@ class ScrubTests(unittest.TestCase):
             {"role": "assistant", "content": "ตัวอย่าง: AiPASS · เครดิตคงเหลือ 1 / 2 (50.0%) ในประโยค"},
             {"role": "assistant", "content": None, "tool_calls": []}]
         prompt, sent = self.prompt_of(history)
-        self.assertEqual(sent[1]["content"], "ตอบแล้ว")
-        self.assertEqual(sent[3]["content"], [{"type": "text", "text": "ส่วนแรกส่วนสอง"}])
-        self.assertEqual(sent[5]["content"], USAGE_OMITTED)
-        self.assertEqual(sent[6]["content"], "ผู้ใช้พิมพ์เอง" + FOOTER)
-        self.assertEqual(sent[7], history[7])  # a footer-like phrase mid-sentence is not a footer
-        self.assertEqual(sent[8], history[8])
+        self.assertEqual(sent[1], {"role": "assistant", "text": "ตอบแล้ว"})
+        self.assertEqual(sent[3], {"role": "assistant", "text": "ส่วนแรกส่วนสอง"})
+        self.assertEqual(sent[5], {"role": "assistant", "text": USAGE_OMITTED})
+        self.assertEqual(sent[6], {"role": "user", "text": "ผู้ใช้พิมพ์เอง" + FOOTER})
+        self.assertEqual(sent[7], {"role": "assistant", "text": "ตัวอย่าง: AiPASS · เครดิตคงเหลือ 1 / 2 (50.0%) ในประโยค"})
         self.assertEqual(prompt.count("17,586"), 1)  # only the user's own turn
-        self.assertEqual(self.prompt_of(USER)[1], USER)
+        self.assertEqual(self.prompt_of(USER)[1], [{"role": "user", "text": "สวัสดี"}])
 
     def test_invalid_history_still_fails_validation(self):
         for bad in ([{"role": "assistant", "content": 5}], [{"role": "assistant", "content": [{"type": "image"}]}]):
@@ -144,7 +144,7 @@ class FooterTests(AioHTTPTestCase):
         for stream in (False, True):
             task = asyncio.create_task(self.post(tools=[READ], stream=stream))
             job = await ws.receive_json(timeout=2)
-            nonce = json.loads(job["prompt"].splitlines()[-1])["call"]
+            nonce = re.search(r'"call":"([0-9a-f]{16})"', job["prompt"]).group(1)
             await ws.send_json({"id": job["id"], "text": json.dumps(
                 {"call": nonce, "name": "read", "arguments": {"filePath": "a"}})})
             text = await (await asyncio.wait_for(task, 5)).text()

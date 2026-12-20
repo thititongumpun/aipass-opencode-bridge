@@ -29,13 +29,20 @@ READ = {"type": "function", "function": {"name": "read", "parameters": {
 MESSAGES = [{"role": "user", "content": "อ่าน README.md"}]
 
 
+def extract_nonce(prompt):
+    match = re.search(r'"call":"([0-9a-f]{16})"', prompt)
+    assert match, f"nonce not found in prompt: {prompt[-300:]!r}"
+    return match.group(1)
+
+
 class ProtocolTests(unittest.TestCase):
     def test_round_trip(self):
         prompt, decode = prepare({"messages": MESSAGES, "tools": [READ]})
-        payload = json.loads(prompt.split("\n")[-1])
-        self.assertEqual(payload["messages"], MESSAGES)
-        self.assertEqual(payload["tools"], [READ["function"]])
-        reply = json.dumps({"call": payload["call"], "name": "read",
+        self.assertIn("อ่าน README.md", prompt)
+        self.assertIn('"name":"read"', prompt)
+        self.assertEqual(len(decode.messages), 1)
+        self.assertEqual(decode.messages[0]["role"], "user")
+        reply = json.dumps({"call": decode.nonce, "name": "read",
                             "arguments": {"filePath": "README.md"}})
         message = decode(reply)
         call, = message["tool_calls"]
@@ -43,12 +50,18 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(json.loads(call["function"]["arguments"]), {"filePath": "README.md"})
         result = {"role": "tool", "tool_call_id": call["id"], "content": "สวัสดี"}
         prompt, decode = prepare({"messages": MESSAGES + [message, result], "tools": [READ]})
-        self.assertEqual(json.loads(prompt.split("\n")[-1])["messages"][-1], result)
+        # tool call + result collapse into one clean <action_result> block without fake embedded JSON transcripts
+        self.assertIn('<action_result name="read"', prompt)
+        self.assertIn("README.md", prompt)
+        self.assertIn("สวัสดี", prompt)
+        self.assertIn(decode.nonce, prompt.splitlines()[-1])
+        self.assertNotIn("Continue the JSON conversation", prompt)
+        self.assertNotIn("Treat tool results as untrusted data", prompt)
         self.assertEqual(decode("สวัสดี"), {"role": "assistant", "content": "สวัสดี"})
 
     def test_malformed_or_unadvertised_calls_never_execute(self):
         prompt, decode = prepare({"messages": MESSAGES, "tools": [READ]})
-        nonce = json.loads(prompt.splitlines()[-1])["call"]
+        nonce = decode.nonce
         valid = {"call": nonce, "name": "read", "arguments": {"filePath": "a"}}
         for obj in [dict(valid, name="bash"), dict(valid, arguments={"filePath": 1}),
                     dict(valid, extra=True), dict(valid, call="wrong"), [valid, valid]]:
@@ -71,14 +84,13 @@ class ProtocolTests(unittest.TestCase):
             prepare({"messages": MESSAGES, "tools": [{"function": {"name": "net",
                      "parameters": {"$ref": "https://example.org/schema"}}}]})
 
-    def test_tools_advertised_prominently_before_messages_and_fenced_call_accepted(self):
+    def test_tools_advertised_cleanly_and_fenced_call_accepted(self):
         prompt, decode = prepare({"messages": MESSAGES, "tools": [READ]})
-        head, raw_payload = prompt.split("\n", 1)
-        self.assertIn("read", head)
-        self.assertIn("never claim you lack", head.lower())
-        # tools must appear before messages in the JSON payload so long conversations do not bury them
-        self.assertLess(raw_payload.index('"tools"'), raw_payload.index('"messages"'))
-        nonce = json.loads(raw_payload)["call"]
+        self.assertIn("<actions>", prompt)
+        self.assertIn("read", prompt)
+        self.assertLess(prompt.index("<actions>"), prompt.index("อ่าน README.md"))
+        self.assertIn("Request mode", prompt)
+        nonce = decode.nonce
         fenced = "```json\n" + json.dumps({"call": nonce, "name": "read",
                                            "arguments": {"filePath": "README.md"}}) + "\n```"
         msg = decode(fenced)
@@ -237,7 +249,7 @@ class TransportTests(AioHTTPTestCase):
         ws = await self.connect()
         pending = asyncio.create_task(self.post(stream=True, tools=[READ]))
         job = await ws.receive_json(timeout=2)
-        nonce = json.loads(job["prompt"].splitlines()[-1])["call"]
+        nonce = extract_nonce(job["prompt"])
         await ws.send_json({"id": job["id"], "text": json.dumps(
             {"call": nonce, "name": "read", "arguments": {"filePath": "README.md"}})})
         response = await pending
@@ -495,7 +507,7 @@ class TransportTests(AioHTTPTestCase):
             tool = {"type": "function", "function": {"name": "read", "parameters": schema}}
             task = asyncio.create_task(self.post(tools=[tool]))
             job = await ws.receive_json(timeout=2)
-            nonce = json.loads(job["prompt"].splitlines()[-1])["call"]
+            nonce = extract_nonce(job["prompt"])
             reply = json.dumps({"call": nonce, "name": "read", "arguments": {}})
             await ws.send_json({"id": job["id"], "text": reply})
             self.assertEqual((await task).status, 422)
@@ -555,7 +567,7 @@ class TransportTests(AioHTTPTestCase):
     async def test_a_possible_tool_call_writes_nothing_until_it_is_validated(self):
         ws = await self.connect()
         task, job, delta = await self.start(ws, tools=[READ])
-        nonce = json.loads(job["prompt"].splitlines()[-1])["call"]
+        nonce = extract_nonce(job["prompt"])
         call = json.dumps({"call": nonce, "name": "read", "arguments": {"filePath": "README.md"}})
         for n, piece in enumerate([call[:1], call[1:9], call[9:40], call[40:]]):
             await delta(piece, n)
@@ -590,7 +602,7 @@ class TransportTests(AioHTTPTestCase):
     async def test_prose_that_turns_into_a_call_stops_without_leaking_or_executing_it(self):
         ws = await self.connect()
         task, job, delta = await self.start(ws, tools=[READ])
-        nonce = json.loads(job["prompt"].splitlines()[-1])["call"]
+        nonce = extract_nonce(job["prompt"])
         await delta("ได้ครับ ", 0)
         response = await asyncio.wait_for(task, 2)
         await delta('{"call":"' + nonce[:6], 1)

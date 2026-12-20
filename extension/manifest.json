@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "AiPASS for OpenCode",
+  "version": "0.4.4",
+  "description": "Pair this browser with a local OpenCode session.",
+  "permissions": ["scripting", "storage", "nativeMessaging"],
+  "host_permissions": ["https://de.aipass.net/*"],
+  "action": {"default_title": "OpenCode AiPASS Desktop"},
+  "background": {"service_worker": "open.js"}
+}

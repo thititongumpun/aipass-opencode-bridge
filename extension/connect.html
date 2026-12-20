@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<title>AiPASS for OpenCode</title>
+<style>
+  :root { color-scheme:light dark; font:16px/1.65 system-ui,sans-serif }
+  body { margin:10vh auto;max-width:32rem;padding:1.5rem }
+  h1 { font-size:1.65rem;margin-bottom:0 }
+  a { color:inherit }
+  button,input { font:inherit;padding:.55rem .8rem;border:1px solid #8888;border-radius:.5rem }
+  input[type=password] { width:100%;box-sizing:border-box;margin:.35rem 0 1rem;font-family:monospace }
+  button { cursor:pointer;margin:.8rem .5rem .4rem 0 }
+  #connect { background:#0b6556;color:white }
+  button:disabled { opacity:.55 }
+  select { width:100%;box-sizing:border-box;margin:.35rem 0 }
+  #refresh { margin:.3rem 0 }
+  #last-title { margin:1.2rem 0 .2rem;font-weight:600 }
+  #last { white-space:pre-line;background:#159e8718;margin:0 0 1.2rem }
+  #last::first-line { font:700 1.25rem ui-monospace,monospace }
+  .hint { font-size:.9rem;opacity:.85 }
+  output { display:block;border-left:3px solid #159e87;padding:.5rem 1rem;margin-top:1.2rem;overflow-wrap:anywhere }
+</style>
+<h1>AiPASS for OpenCode <small style="font-size:.6em;opacity:.7">v0.4.4</small></h1>
+<p>เข้าสู่ระบบ <a target="_blank" rel="noopener" href="https://de.aipass.net/chat">AiPASS</a> ในโปรไฟล์นี้ แล้วเปิดแท็บนี้ค้างไว้เบื้องหลัง โหมด Desktop จะใช้แท็บแชตเดิมหรือเปิดให้หนึ่งแท็บเมื่อจำเป็น หากแท็บปิดระหว่างส่ง ให้ตรวจผลก่อนลองอีกครั้ง ระบบจะไม่ส่งงานเดิมซ้ำให้เอง</p>
+<output id="status" role="status">รอจับคู่กับ OpenCode ในเครื่อง</output>
+<form>
+  <div id="last-title">โมเดลที่ใช้จริงล่าสุด</div>
+  <output id="last" aria-labelledby="last-title"></output>
+  <label for="model">ค่าเริ่มต้นเมื่อเลือก <code>aipass/extension</code></label>
+  <select id="model" disabled><option>ยังไม่ได้โหลดรายชื่อโมเดล</option></select>
+  <button type="button" id="refresh">รีเฟรชโมเดลและเครดิต</button>
+  <output id="credit">เครดิต: ยังไม่ได้อ่าน</output>
+  <p class="hint">โมเดลล่าสุดรวมทุกแอปที่ใช้ส่วนขยายนี้ การเปลี่ยนค่าเริ่มต้นมีผลกับข้อความถัดไปที่เลือก <code>aipass/extension</code> เท่านั้น</p>
+  <label for="code">รหัสจับคู่จากตัวเปิด OpenCode AiPASS หรือ Terminal</label>
+  <input id="code" type="password" autocomplete="off" required placeholder="Pair code">
+  <label><input type="checkbox" id="consent" required> ฉันได้รับอนุญาตให้เชื่อมต่อ และยินยอมส่งบทสนทนา โค้ด และผลจากเครื่องมือไปยัง AiPASS ซึ่งอาจใช้โควตาบัญชีของฉัน</label>
+  <div id="desktop" hidden>
+    <label><input type="checkbox" id="remember"> จดจำการจับคู่นี้สำหรับ OpenCode Desktop เปิดครั้งต่อไปแล้วเชื่อมต่อเอง (เก็บเฉพาะรหัสเชื่อมซ้ำในเบราว์เซอร์นี้และในเครื่อง WSL ไม่เก็บ Pair code)</label>
+    <p class="hint">โหมด Desktop เชื่อมต่ออัตโนมัติเมื่อจดจำการจับคู่ไว้แล้ว หากใช้คำสั่ง opencode-aipass ให้กด <a id="terminal" href="connect.html" target="_blank" rel="noopener">เปิดหน้าเชื่อมต่อแบบ Terminal</a></p>
+    <button type="button" id="forget">ลืมการจับคู่ที่จดจำไว้</button>
+  </div>
+  <div><button id="connect">เชื่อมต่อ</button><button type="button" id="stop" disabled>ตัดการเชื่อมต่อ</button></div>
+</form>
+<script src="connect.mjs?v=0.4.4" type="module"></script>
+</html>

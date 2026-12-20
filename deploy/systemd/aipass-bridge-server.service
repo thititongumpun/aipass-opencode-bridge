@@ -1,0 +1,14 @@
+[Unit]
+Description=AiPASS OpenCode Bridge Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=AIPASS_BIND_HOST=127.0.0.1
+ExecStart=%h/.local/share/aipass-bridge/.venv/bin/python %h/.local/share/aipass-bridge/bridge.py --server --host ${AIPASS_BIND_HOST} --port 47838 --extension-port 47837 --footer
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

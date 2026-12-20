@@ -1,0 +1,15 @@
+[Unit]
+Description=AiPASS Headless Chromium (Xvfb + Extension)
+After=aipass-bridge-server.service
+Wants=aipass-bridge-server.service
+
+[Service]
+Type=simple
+# Uncomment on unprivileged Proxmox LXC or Ubuntu 24.04 (AppArmor userns):
+#Environment=AIPASS_CHROME_ARGS=--no-sandbox
+ExecStart=%h/.local/share/aipass-bridge/start-chrome.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

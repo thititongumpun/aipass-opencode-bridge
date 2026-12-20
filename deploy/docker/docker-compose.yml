@@ -1,0 +1,19 @@
+services:
+  aipass-bridge:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    restart: unless-stopped
+    hostname: aipass-bridge
+    shm_size: "1gb"
+    init: true
+    ports:
+      - "${AIPASS_BIND_HOST:-127.0.0.1}:${AIPASS_API_PORT:-47838}:47838"
+      - "127.0.0.1:${AIPASS_VNC_PORT:-6080}:6080"
+    volumes:
+      - aipass-state:/data/state
+      - aipass-chrome-profile:/data/chrome-profile
+
+volumes:
+  aipass-state:
+  aipass-chrome-profile:

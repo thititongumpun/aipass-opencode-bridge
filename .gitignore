@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+.DS_Store
+upstream.json
+api-key
+pair-pin
+server-password
+desktop-trust.json
+*.sock

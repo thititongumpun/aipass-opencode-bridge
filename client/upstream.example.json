@@ -1,0 +1,8 @@
+{
+  "urls": [
+    "https://aipass-bridge.example.ts.net",
+    "http://198.51.100.10:47838"
+  ],
+  "key": "REPLACE_WITH_YOUR_API_KEY_AT_LEAST_32_CHARS",
+  "connect_timeout": 2.5
+}

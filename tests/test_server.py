@@ -158,6 +158,7 @@ class SplitAppTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await r.json(), {"error": "offline"})
 
         ws, _ = await pair_extension(self.session, self.ext_server.make_url("/extension"), self.br.pin)
+        await asyncio.wait_for(self.br.ready.wait(), 2)
 
         async def responder():
             async for msg in ws:
@@ -199,6 +200,7 @@ class SplitAppTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_disconnect_while_waiting_for_lock_returns_not_submitted_but_mid_job_drop_does_not(self):
         ws, _ = await pair_extension(self.session, self.ext_server.make_url("/extension"), self.br.pin)
+        await asyncio.wait_for(self.br.ready.wait(), 2)
         received = asyncio.Event()
 
         async def hold_first():

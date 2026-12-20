@@ -2,9 +2,17 @@ import {inPage} from './aipass-page.mjs';
 
 const $ = selector => document.querySelector(selector);
 const form = $('form'), status = $('#status'), connect = $('#connect'), stop = $('#stop'), code = $('#code'),
-  select = $('#model'), last = $('#last'), credit = $('#credit'), refreshButton = $('#refresh'), remember = $('#remember'), forget = $('#forget');
+  select = $('#model'), last = $('#last'), credit = $('#credit'), refreshButton = $('#refresh'), remember = $('#remember'), forget = $('#forget'),
+  dot = $('#dot'), badge = $('#badge'), modeVal = $('#mode-val'), modelCount = $('#model-count'), pairDetails = $('#pair-details');
 // #desktop: the dedicated bridge of the "OpenCode AiPASS" shortcut. Own port; resume identity kept only if the user ticks remember.
 const desktop = globalThis.location?.hash === '#desktop', PORT = desktop ? 47837 : 47836, TRUST = 'desktopTrust';
+const syncUi = (state, label) => {
+  if (dot) dot.dataset.state = state;
+  if (badge) { badge.dataset.state = state; badge.textContent = label; }
+  if (modeVal) modeVal.textContent = desktop ? 'Desktop' : 'Terminal';
+  if (pairDetails && typeof pairDetails.open === 'boolean') pairDetails.open = state !== 'ok';
+};
+syncUi('warn', 'WAITING');
 const FALLBACK = 'DeepSeek-V4-Flash';
 // Last answered job, for display only: {model, at: epoch ms}. Never the prompt, the reply or credit; the selector ignores it.
 const LAST = 'lastUsed';
@@ -129,6 +137,7 @@ function reset(message) {
   stop.disabled = true;
   connect.disabled = false;
   status.textContent = message;
+  syncUi(/ไม่ถูกต้อง|ไม่สำเร็จ|ไม่พบ|ไม่ได้|หยุด/.test(message) ? 'err' : 'warn', /ไม่ถูกต้อง|ไม่สำเร็จ|ไม่พบ|ไม่ได้|หยุด/.test(message) ? 'ATTENTION' : 'OFFLINE');
 }
 
 // Transient drop after a good pairing. The interrupted job is cancelled and never resubmitted.
@@ -141,6 +150,7 @@ function retry(why) {
   stop.disabled = false;
   if (attempt >= DELAYS.length) return reset('เชื่อมต่อใหม่อัตโนมัติไม่สำเร็จ กรอกรหัสจับคู่ใหม่แล้วกดเชื่อมต่อ');
   status.textContent = `${why ?? 'ตัดการเชื่อมต่อ'} กำลังเชื่อมต่อใหม่อัตโนมัติ (${attempt + 1}/${DELAYS.length}) · เปิดแท็บนี้และแท็บ AiPASS ค้างไว้ หรือกดตัดการเชื่อมต่อเพื่อหยุด`;
+  syncUi('warn', 'RETRYING');
   timer = setTimeout(() => open(true), DELAYS[attempt++]);
 }
 
@@ -216,6 +226,7 @@ async function refresh(recover) {
     select.replaceChildren(...found.models.map(id => new Option(id, id)));
     select.value = choice;
     select.disabled = false;
+    if (modelCount) modelCount.textContent = `${found.models.length} โมเดล`;
     if (live) push();
     readCredit(found.tab.id, mine);
     return true;
@@ -285,6 +296,7 @@ function open(resume) {
       push(true);
       stop.disabled = false;
       status.textContent = ready();
+      syncUi('ok', 'CONNECTED');
       return;
     }
     if (job.cancel) {

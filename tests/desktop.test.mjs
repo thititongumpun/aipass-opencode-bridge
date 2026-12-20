@@ -235,3 +235,13 @@ test('the terminal mode stays one clear link to the plain connect page', async (
   const html = readFileSync(new URL('../extension/connect.html', import.meta.url), 'utf8');
   assert.match(html, /<div id="desktop" hidden>[\s\S]*<a id="terminal" href="connect\.html" target="_blank" rel="noopener">[\s\S]*<\/div>/);
 });
+
+test('manifest declares PNG icons that exist on disk', async () => {
+  const {existsSync, readFileSync} = await import('node:fs');
+  const manifest = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url), 'utf8'));
+  for (const sz of ['16', '32', '48', '128']) {
+    assert.ok(manifest.icons?.[sz], `missing manifest.icons[${sz}]`);
+    assert.ok(manifest.action?.default_icon?.[sz], `missing action.default_icon[${sz}]`);
+    assert.ok(existsSync(new URL(`../extension/${manifest.icons[sz]}`, import.meta.url)), `missing icon file ${manifest.icons[sz]}`);
+  }
+});

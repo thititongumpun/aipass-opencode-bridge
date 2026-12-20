@@ -71,6 +71,45 @@ class ProtocolTests(unittest.TestCase):
             prepare({"messages": MESSAGES, "tools": [{"function": {"name": "net",
                      "parameters": {"$ref": "https://example.org/schema"}}}]})
 
+    def test_tools_advertised_prominently_before_messages_and_fenced_call_accepted(self):
+        prompt, decode = prepare({"messages": MESSAGES, "tools": [READ]})
+        head, raw_payload = prompt.split("\n", 1)
+        self.assertIn("read", head)
+        self.assertIn("never claim you lack", head.lower())
+        # tools must appear before messages in the JSON payload so long conversations do not bury them
+        self.assertLess(raw_payload.index('"tools"'), raw_payload.index('"messages"'))
+        nonce = json.loads(raw_payload)["call"]
+        fenced = "```json\n" + json.dumps({"call": nonce, "name": "read",
+                                           "arguments": {"filePath": "README.md"}}) + "\n```"
+        msg = decode(fenced)
+        self.assertEqual(msg["tool_calls"][0]["function"]["name"], "read")
+        # prose before a fenced tool call must still be rejected
+        with self.assertRaises(ProtocolError):
+            decode("Sure!\n" + fenced)
+        # a plain JSON code block (not a tool call) stays plain text
+        plain_block = '```json\n{"ok": true}\n```'
+        self.assertEqual(decode(plain_block), {"role": "assistant", "content": plain_block})
+
+    def test_gate_holds_fenced_tool_call_and_releases_normal_code_blocks(self):
+        fenced_call = "```json\n" + json.dumps({"call": NONCE, "name": "read",
+                                                "arguments": {"filePath": "a.py"}}) + "\n```"
+        gate = Gate(NONCE)
+        shown = "".join(gate.feed(ch) for ch in fenced_call)
+        self.assertEqual(shown, "")
+        self.assertEqual(gate.mode, "hold")
+        # normal fenced JSON block streams as text once proven not a call
+        normal_json = '```json\n{"hello": 1}\n```'
+        gate2 = Gate(NONCE)
+        shown2 = "".join(gate2.feed(p) for p in ["```", "json\n", '{"hel', 'lo": 1}\n```'])
+        self.assertEqual(gate2.mode, "text")
+        self.assertEqual(shown2 + gate2.finish(lambda t: {"content": t}, normal_json), normal_json)
+        # non-json fenced block releases immediately after opening line
+        py_block = "```python\nprint(1)\n```"
+        gate3 = Gate(NONCE)
+        shown3 = gate3.feed("```python\n")
+        self.assertEqual(gate3.mode, "text")
+        self.assertEqual(shown3, "```python\n")
+
 
 STATE = {"models": ["mock", "other"], "selected": "mock"}
 MARKER_WITH_ARGS = USAGE_MARKER + '\n\n"extra"'  # OpenCode appends the command's arguments after the template

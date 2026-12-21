@@ -402,13 +402,12 @@ class SystemdDeployTests(unittest.TestCase):
 class DocsAndHygieneTests(unittest.TestCase):
     def test_docs_exist_have_required_sections_and_no_stale_links(self):
         readme = REPO_ROOT / "README.md"
-        local_doc = REPO_ROOT / "docs" / "local-setup.md"
         server_doc = REPO_ROOT / "docs" / "server-24x7.md"
-        for doc in (readme, local_doc, server_doc):
+        for doc in (readme, server_doc):
             self.assertTrue(doc.is_file(), f"missing {doc}")
 
         link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
-        for doc in (readme, local_doc, server_doc):
+        for doc in (readme, server_doc):
             text = doc.read_text(encoding="utf-8")
             for raw_target in link_re.findall(text):
                 target = raw_target.strip().split()[0]
@@ -435,7 +434,7 @@ class DocsAndHygieneTests(unittest.TestCase):
         self.assertIn("English Summary", readme_text)
         self.assertIn("niawjunior/aipass-bridge", readme_text)
 
-        local_text = local_doc.read_text(encoding="utf-8")
+        # the full local (Mode 1) setup guide lives in README.md
         for token in (
             "macOS",
             "brew install python@3.12",
@@ -460,7 +459,7 @@ class DocsAndHygieneTests(unittest.TestCase):
             "/aipass-usage",
             "aipass-credit --watch",
         ):
-            self.assertIn(token, local_text, f"docs/local-setup.md missing {token!r}")
+            self.assertIn(token, readme_text, f"README.md missing {token!r}")
 
         server_text = server_doc.read_text(encoding="utf-8")
         for token in (

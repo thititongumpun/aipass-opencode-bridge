@@ -186,5 +186,5 @@ chmod 0600 "$STATE_DIR/upstream.json"
 
 ## อ่านต่อ
 
-- ใช้งานบนเครื่องส่วนตัว / ตั้งค่า T3 Code และ OpenCode: [docs/local-setup.md](local-setup.md)
+- ใช้งานบนเครื่องส่วนตัว / ตั้งค่า T3 Code และ OpenCode: [README.md — วิธีที่ 1](../README.md#วิธีที่-1-ติดตั้งบนเครื่องตัวเอง-local-pc--คู่มือฉบับเต็ม)
 - กลับไปหน้าหลัก: [README.md](../README.md)

@@ -10,3 +10,4 @@ pair-pin
 server-password
 desktop-trust.json
 *.sock
+.codegraph/

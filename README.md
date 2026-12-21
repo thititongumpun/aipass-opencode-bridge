@@ -59,7 +59,7 @@ Mode 2: 24/7 Server + Automatic Pre-send-only Local Fallback
 - **Mode 1 (เครื่องตัวเอง):**
   - **macOS:** Python `3.11+` (`brew install python@3.12`), OpenCode, เพิ่ม `export PATH="$HOME/.local/bin:$PATH"` ใน `~/.zshrc`, และเบราว์เซอร์ Chrome / Dia / Arc / Brave / Edge
   - **Linux / Windows+WSL2:** Python `3.11+` (`python3 -m venv`), OpenCode, และเบราว์เซอร์ตระกูล Chromium (Chrome, Edge, Brave, Dia)
-  - T3 Code (ถ้าใช้งานผ่าน `aipass-bridge` บน `127.0.0.1:4098`)
+  - T3 Code (ถ้าใช้งานผ่าน `aipass-bridge` บน `127.0.0.1:4098`) — ต้องใช้ OpenCode **`2.0.18` ขึ้นไป** (`opencode --version`)
 - **Mode 2 (Server 24/7):**
   - **2A Docker Compose:** Docker + Docker Compose v2 และ SSH client สำหรับเปิด noVNC ครั้งแรก
   - **2B Linux / Proxmox LXC:** Debian/Ubuntu + Python `3.11+` + `systemd --user` (สคริปต์ช่วยตรวจ/ติดตั้ง `xvfb`, `x11vnc`, `websockify`, `novnc`)
@@ -83,7 +83,7 @@ cd aipass-opencode-bridge
 2. เปิด `https://de.aipass.net/chat` และล็อกอินให้เรียบร้อย
 3. รัน `opencode-aipass` (สำหรับ OpenCode CLI/Web/Serve) หรือ `aipass-bridge` (สำหรับ T3 Code บน `127.0.0.1:4098`) แล้วนำ **Pair code** ไปเชื่อมต่อในส่วนขยาย
 
-👉 อ่านคู่มือฉบับเต็ม (รวมส่วน **macOS**, Linux, Windows+WSL, T3 Code, การดูเครดิต `/aipass-usage` และ `aipass-credit --watch`): **[docs/local-setup.md](docs/local-setup.md)**
+👉 อ่านคู่มือฉบับเต็ม (รวมส่วน **macOS**, Linux, Windows+WSL, T3 Code, การดูเครดิต `/aipass-usage` และ `aipass-credit --watch`): **[docs/local-setup.md](docs/local-setup.md)** · ติดปัญหา ดู [แก้ปัญหาที่พบบ่อย](docs/local-setup.md#7-แก้ปัญหาที่พบบ่อย-troubleshooting)
 
 ---
 
